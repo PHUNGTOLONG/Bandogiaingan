@@ -1,0 +1,13 @@
+{
+  "name": "bandoso-giai-ngan-dau-tu-cong",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cơ sở dữ liệu SQLite & Cổng công khai giải ngân vốn đầu tư công tỉnh Quảng Ngãi (zero-dependency Node.js v24)",
+  "scripts": {
+    "db:seed": "node db/seed.mjs",
+    "test:db": "node tests/verify_db.mjs",
+    "test:api": "node tests/verify_api.mjs",
+    "start": "node server/index.mjs"
+  }
+}

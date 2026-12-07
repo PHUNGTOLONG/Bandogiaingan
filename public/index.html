@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSDL &amp; Công khai Giải ngân Vốn Đầu tư công — Quảng Ngãi</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Top Institutional Masthead -->
+    <header class="masthead">
+      <div class="container masthead-inner">
+        <div class="brand">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 21h18M4 18h16M6 18V9m4 9V9m4 9V9m4 9V9M2 9l10-6 10 6"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-eyebrow">SỞ TÀI CHÍNH TỈNH QUẢNG NGÃI • CƠ SỞ DỮ LIỆU ĐẦU TƯ CÔNG</div>
+            <h1 class="brand-title">Cổng Công Khai Tình Hình Giải Ngân Vốn Đầu Tư Công</h1>
+          </div>
+        </div>
+        <div class="masthead-meta" id="mastheadMeta">
+          <span class="meta-pill">SQLite CSDL chuẩn hóa</span>
+          <span class="meta-pill" id="metaReportBadge">Đang tải...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Primary Dynamic Control Bar (Time Point + User-Entered National Average) -->
+    <section class="control-strip no-print">
+      <div class="container">
+        <div class="control-grid">
+          <div class="control-card">
+            <label for="periodSelect" class="control-label">1. Thời điểm / Kỳ báo cáo</label>
+            <select id="periodSelect" class="control-select"></select>
+            <div class="control-hint" id="periodSubHint">Chọn mốc thời gian để công khai theo kỳ</div>
+          </div>
+
+          <div class="control-card control-card-primary">
+            <div class="control-label-row">
+              <label for="nationalAvgInput" class="control-label">
+                2. Tỷ lệ bình quân cả nước (%) <span class="badge-live">Người dùng nhập</span>
+              </label>
+              <button type="button" id="resetOfficialBtn" class="link-btn" title="Khôi phục theo mốc đã lưu của kỳ này">
+                Khôi phục mốc kỳ
+              </button>
+            </div>
+            <div class="rate-input-row">
+              <div class="rate-number-wrap">
+                <input
+                  id="nationalAvgInput"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  value="83.5"
+                  class="rate-input"
+                />
+                <span class="rate-suffix">%</span>
+              </div>
+              <input
+                id="nationalAvgSlider"
+                type="range"
+                min="0"
+                max="100"
+                step="0.5"
+                value="83.5"
+                class="rate-slider"
+                aria-label="Thanh trượt tỷ lệ bình quân cả nước"
+              />
+              <button type="button" id="saveBenchmarkBtn" class="btn btn-primary btn-sm">
+                Lưu mốc kỳ này
+              </button>
+            </div>
+            <div class="preset-row">
+              <span class="preset-label">Thử nhanh:</span>
+              <button type="button" class="preset-chip" data-rate="65">65%</button>
+              <button type="button" class="preset-chip" data-rate="75">75%</button>
+              <button type="button" class="preset-chip" data-rate="80">80%</button>
+              <button type="button" class="preset-chip" data-rate="83.5">83,5%</button>
+              <button type="button" class="preset-chip" data-rate="90">90%</button>
+              <button type="button" class="preset-chip" data-rate="95">95%</button>
+            </div>
+          </div>
+
+          <div class="control-card">
+            <label for="provinceAvgInput" class="control-label">3. Bình quân tỉnh (%) &amp; Cơ sở tính</label>
+            <div class="dual-control">
+              <div class="rate-number-wrap rate-number-sm">
+                <input
+                  id="provinceAvgInput"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  value="70.2"
+                  class="rate-input rate-input-sm"
+                />
+                <span class="rate-suffix">%</span>
+              </div>
+              <select id="calcModeSelect" class="control-select control-select-sm" title="Cơ sở mẫu số tính tỷ lệ giải ngân">
+                <option value="adjusted">KH sau trừ tiền đất (Phụ lục 2)</option>
+                <option value="original">KH vốn giao ban đầu</option>
+                <option value="ex_objective">Loại trừ yếu tố khách quan (ODA/chuyển giao)</option>
+              </select>
+            </div>
+            <div class="control-hint">Phân tầng cảnh báo: Đỏ (&lt; tỉnh) &amp; Cam (&lt; cả nước)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-bar no-print">
+      <div class="container tabs-inner">
+        <button type="button" class="tab-btn active" data-tab="disclosure">
+          Công khai giải ngân thấp <span class="tab-count" id="tabDisclosureCount">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="all">
+          Toàn cảnh Chủ đầu tư <span class="tab-count tab-count-muted" id="tabAllCount">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="appendix1">
+          Tổng hợp nguồn vốn (PL 1)
+        </button>
+        <button type="button" class="tab-btn" data-tab="appendix4">
+          Vốn kéo dài 2025 → 2026 (PL 4)
+        </button>
+        <button type="button" class="tab-btn" data-tab="manage">
+          Quản lý Kỳ &amp; Nhập liệu
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container main-content">
+      <!-- TAB 1: PUBLIC DISCLOSURE OF BELOW-NATIONAL-AVERAGE INVESTORS -->
+      <section id="tab-disclosure" class="tab-panel active">
+        <!-- Print / Official Public Notice Header -->
+        <div class="notice-banner" id="noticeBanner">
+          <div class="notice-banner-text">
+            <div class="notice-tag">DANH SÁCH CÔNG KHAI ĐỊNH KỲ</div>
+            <h2 id="noticeHeadline">Đang tải danh sách công khai...</h2>
+            <p id="noticeSubline"></p>
+          </div>
+          <div class="notice-actions no-print">
+            <button type="button" id="exportExcelBtn" class="btn btn-outline">Xuất Excel (.xls)</button>
+            <button type="button" id="exportCsvBtn" class="btn btn-outline">Xuất CSV</button>
+            <button type="button" id="printNoticeBtn" class="btn btn-dark">In bảng công khai</button>
+          </div>
+        </div>
+
+        <!-- KPI Strip -->
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <!-- Chart Card -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Biểu đồ so sánh chủ đầu tư giải ngân thấp hơn bình quân cả nước</h3>
+              <p class="card-subtitle" id="chartSubtitle">Đường nét đứt đỏ thể hiện mốc bình quân cả nước bạn đang nhập; nhấp vào từng thanh để xem lịch sử các kỳ.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot dot-red"></i>Thấp hơn cả tỉnh &amp; cả nước</span>
+              <span class="legend-item"><i class="dot dot-amber"></i>Thấp hơn cả nước (≥ tỉnh)</span>
+              <span class="legend-item"><i class="line-legend line-red"></i>BQ cả nước</span>
+              <span class="legend-item"><i class="line-legend line-amber"></i>BQ tỉnh</span>
+            </div>
+          </div>
+          <div id="disclosureChart" class="chart-wrap"></div>
+        </div>
+
+        <!-- Filter & Disclosure Table -->
+        <div class="card">
+          <div class="toolbar no-print">
+            <div class="toolbar-left">
+              <input type="search" id="discSearch" class="search-input" placeholder="Tìm chủ đầu tư, xã/phường hoặc ghi chú..." />
+              <select id="discGroup" class="toolbar-select">
+                <option value="ALL">Tất cả các khối</option>
+                <option value="PROVINCIAL">Chỉ Khối tỉnh</option>
+                <option value="COMMUNE">Chỉ Địa phương (xã/phường/đặc khu)</option>
+              </select>
+              <select id="discSort" class="toolbar-select">
+                <option value="rate:asc">Sắp xếp: Tỷ lệ thấp nhất trước</option>
+                <option value="gap_amount_national:desc">Sắp xếp: Vốn thiếu so với BQ cả nước lớn nhất</option>
+                <option value="remaining_unspent:desc">Sắp xếp: Vốn chưa giải ngân lớn nhất</option>
+                <option value="denominator:desc">Sắp xếp: Quy mô kế hoạch vốn lớn nhất</option>
+                <option value="score_total:asc">Sắp xếp: Điểm chấm thấp nhất</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <span class="unit-note">Đơn vị tính: Triệu đồng • Nhấp vào dòng để xem lịch sử</span>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table" id="disclosureTable">
+              <thead>
+                <tr>
+                  <th class="col-center" style="width:44px">STT</th>
+                  <th>Chủ đầu tư</th>
+                  <th class="col-center">Khối</th>
+                  <th class="col-num">KH vốn tính tỷ lệ</th>
+                  <th class="col-num">Lũy kế giải ngân</th>
+                  <th class="col-num">Tỷ lệ (%)</th>
+                  <th class="col-num">Chênh vs BQ cả nước</th>
+                  <th class="col-num">Cần giải ngân thêm<br/><span class="th-sub">để đạt BQ cả nước</span></th>
+                  <th class="col-num">Tăng trong kỳ</th>
+                  <th class="col-center">Điểm / Xếp loại</th>
+                  <th>Ghi chú khách quan</th>
+                </tr>
+              </thead>
+              <tbody id="disclosureTbody"></tbody>
+              <tfoot id="disclosureTfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ALL 109 INVESTORS -->
+      <section id="tab-all" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Toàn cảnh tất cả Chủ đầu tư (Phụ lục 2 &amp; Phụ lục 3)</h3>
+              <p class="card-subtitle">Bao gồm cả đơn vị đạt và chưa đạt bình quân cả nước, kèm kế hoạch đăng ký tháng và kết quả chấm điểm thang 100.</p>
+            </div>
+            <div class="toolbar-left">
+              <input type="search" id="allSearch" class="search-input" placeholder="Tìm tên chủ đầu tư..." />
+              <select id="allGroup" class="toolbar-select">
+                <option value="ALL">Tất cả các khối</option>
+                <option value="PROVINCIAL">Khối tỉnh</option>
+                <option value="COMMUNE">Địa phương (xã/phường/đặc khu)</option>
+              </select>
+              <select id="allSort" class="toolbar-select">
+                <option value="rate:desc">Tỷ lệ từ cao xuống thấp</option>
+                <option value="rate:asc">Tỷ lệ từ thấp lên cao</option>
+                <option value="denominator:desc">KH vốn lớn nhất</option>
+                <option value="score_total:asc">Điểm thấp nhất trước</option>
+              </select>
+              <button type="button" id="exportAllExcelBtn" class="btn btn-outline btn-sm">Xuất Excel toàn bộ</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-center" style="width:44px">STT</th>
+                  <th>Chủ đầu tư</th>
+                  <th class="col-center">Khối</th>
+                  <th class="col-num">KH giao 2026</th>
+                  <th class="col-num">Trừ đất không thu</th>
+                  <th class="col-num">KH tính tỷ lệ</th>
+                  <th class="col-num">Giải ngân kỳ trước</th>
+                  <th class="col-num">Lũy kế giải ngân</th>
+                  <th class="col-num">Tỷ lệ (%)</th>
+                  <th class="col-center">So với BQ cả nước</th>
+                  <th class="col-num">Đăng ký tháng</th>
+                  <th class="col-num">Tăng trong kỳ</th>
+                  <th class="col-center">Điểm &amp; Xếp loại</th>
+                </tr>
+              </thead>
+              <tbody id="allTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: APPENDIX 1 - FUND SUMMARIES -->
+      <section id="tab-appendix1" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Phụ lục 1: Tổng hợp tình hình giải ngân theo nguồn vốn &amp; dự án trọng điểm</h3>
+              <p class="card-subtitle">Cấu trúc phân cấp nguồn NSTW, 12 dự án chuyển tiếp, trường liên cấp biên giới, nguồn NSĐP và vốn ngoài kế hoạch (Đơn vị: Triệu đồng).</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Chương trình / Nguồn vốn / Dự án</th>
+                  <th class="col-num">KH TTg giao</th>
+                  <th class="col-num">KH HĐND giao</th>
+                  <th class="col-num">KH sau tiết kiệm 5%</th>
+                  <th class="col-num">Thực thu sau TK 5%</th>
+                  <th class="col-num">Giải ngân 31/10</th>
+                  <th class="col-num">Giải ngân 30/11</th>
+                  <th class="col-num">Tỷ lệ / TTg</th>
+                  <th class="col-num">Tỷ lệ / Sau TK 5%</th>
+                  <th class="col-num">Còn lại chưa GN</th>
+                </tr>
+              </thead>
+              <tbody id="appendix1Tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: APPENDIX 4 - CARRYOVER 2025 -> 2026 -->
+      <section id="tab-appendix4" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Phụ lục 4: Tình hình giải ngân nguồn vốn kéo dài năm 2025 chuyển sang năm 2026</h3>
+              <p class="card-subtitle">Theo dõi riêng nguồn vốn chuyển nguồn (14 Sở/Ban/Ngành tỉnh &amp; 86 xã/phường), đã xử lý an toàn lỗi #DIV/0! và định dạng tỷ lệ từ file gốc.</p>
+            </div>
+            <div class="toolbar-left">
+              <input type="search" id="carrySearch" class="search-input" placeholder="Tìm đơn vị..." />
+              <select id="carryGroup" class="toolbar-select">
+                <option value="ALL">Tất cả (100 đơn vị)</option>
+                <option value="PROVINCIAL">Sở, ban, ngành tỉnh</option>
+                <option value="COMMUNE">UBND cấp xã</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-center" style="width:44px">STT</th>
+                  <th>Đơn vị</th>
+                  <th class="col-center">Khối</th>
+                  <th class="col-num">Tổng vốn kéo dài</th>
+                  <th class="col-num">Theo ngành, lĩnh vực</th>
+                  <th class="col-num">Thuộc CT MTQG</th>
+                  <th class="col-num">Giải ngân 30/11</th>
+                  <th class="col-num">Tỷ lệ gốc (%)</th>
+                  <th class="col-num">Hết nhiệm vụ chi</th>
+                  <th class="col-num">Tỷ lệ sau trừ (%)</th>
+                  <th class="col-center">Điểm / Xếp loại</th>
+                  <th>Ghi chú &amp; Cảnh báo dữ liệu</th>
+                </tr>
+              </thead>
+              <tbody id="appendix4Tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: MANAGE PERIODS, IMPORT & DATA QUALITY AUDIT -->
+      <section id="tab-manage" class="tab-panel">
+        <div class="manage-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Nhập dữ liệu kỳ báo cáo mới (CSV hoặc Dán trực tiếp từ Excel)</h3>
+                <p class="card-subtitle">Hệ thống tự động chuẩn hóa tên chủ đầu tư qua bảng bí danh (aliases), kiểm tra lỗi #DIV/0!, tỷ lệ &gt; 100% trước khi lưu vào CSDL SQLite.</p>
+              </div>
+              <a href="/api/template.csv" class="btn btn-outline btn-sm">Tải file mẫu 109 chủ đầu tư (.csv)</a>
+            </div>
+
+            <form id="importForm" class="import-form">
+              <div class="form-row-3">
+                <div>
+                  <label class="field-label" for="impDate">Ngày chốt số liệu *</label>
+                  <input type="date" id="impDate" class="field-input" value="2026-12-31" required />
+                </div>
+                <div>
+                  <label class="field-label" for="impNatAvg">Tỷ lệ BQ cả nước kỳ này (%) *</label>
+                  <input type="number" id="impNatAvg" class="field-input" step="0.1" min="0" max="100" value="90.0" required />
+                </div>
+                <div>
+                  <label class="field-label" for="impProvAvg">Tỷ lệ BQ tỉnh kỳ này (%) *</label>
+                  <input type="number" id="impProvAvg" class="field-input" step="0.1" min="0" max="100" value="82.0" required />
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div>
+                  <label class="field-label" for="impLabel">Tên hiển thị kỳ báo cáo</label>
+                  <input type="text" id="impLabel" class="field-input" placeholder="VD: Kỳ lũy kế đến 31/12/2026" />
+                </div>
+                <div>
+                  <label class="field-label" for="impReportNo">Số hiệu báo cáo</label>
+                  <input type="text" id="impReportNo" class="field-input" placeholder="VD: 980/BC-STC" />
+                </div>
+              </div>
+
+              <div>
+                <div class="field-label-row">
+                  <label class="field-label" for="impRawText">Chọn file CSV hoặc dán bảng trực tiếp từ Excel (Ctrl+C → Ctrl+V)</label>
+                  <input type="file" id="impFileInput" accept=".csv,.tsv,.txt" class="file-input-inline" />
+                </div>
+                <textarea
+                  id="impRawText"
+                  rows="7"
+                  class="field-textarea"
+                  placeholder="Chủ đầu tư	Khối	KH vốn giao	Vốn đất không thu được	KH điều chỉnh	Lũy kế giải ngân	Ghi chú&#10;Sở Giáo dục và Đào tạo	Khối tỉnh	37182	0	37182	25000	Đẩy nhanh tiến độ tháng 12&#10;UBND xã Đăk Pxi	Địa phương	74407	32	74375	42000	"
+                ></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" id="previewImportBtn" class="btn btn-outline">1. Kiểm tra &amp; Xem trước dữ liệu</button>
+                <button type="submit" id="commitImportBtn" class="btn btn-primary">2. Lưu kỳ mới vào CSDL SQLite</button>
+              </div>
+            </form>
+
+            <div id="importPreviewBox" class="preview-box hidden"></div>
+          </div>
+
+          <div class="manage-side">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Lịch sử cập nhật mốc bình quân (kỳ đang chọn)</h3>
+                  <p class="card-subtitle">Lưu vết mọi lần thay đổi tỷ lệ bình quân cả nước &amp; tỉnh theo từng thời điểm.</p>
+                </div>
+              </div>
+              <div id="benchmarkHistoryBox" class="stack-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Nhật ký Kiểm toán Chất lượng Dữ liệu</h3>
+                  <p class="card-subtitle">Các sai sót, lỗi công thức trong báo cáo gốc được CSDL phát hiện &amp; chuẩn hóa.</p>
+                </div>
+              </div>
+              <div id="auditLogBox" class="stack-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Slide-over Investor Multi-Period Detail Drawer -->
+    <div id="drawerOverlay" class="drawer-overlay hidden"></div>
+    <aside id="investorDrawer" class="drawer hidden" aria-label="Chi tiết chủ đầu tư">
+      <div class="drawer-header">
+        <div>
+          <div class="drawer-eyebrow" id="drawerGroup">CHỦ ĐẦU TƯ</div>
+          <h3 class="drawer-title" id="drawerTitle">...</h3>
+        </div>
+        <button type="button" id="closeDrawerBtn" class="icon-close" aria-label="Đóng">&times;</button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+    </aside>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+*.log
+
+# SQLite runtime files (auto-generated from db/seed.mjs on first run)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
